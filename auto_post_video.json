@@ -1,0 +1,1026 @@
+{
+    "name":  "Auto Post Video - Facebook \u0026 YouTube",
+    "nodes":  [
+                  {
+                      "id":  "n001",
+                      "name":  "Webhook",
+                      "type":  "n8n-nodes-base.webhook",
+                      "typeVersion":  2,
+                      "position":  [
+                                       200,
+                                       560
+                                   ],
+                      "parameters":  {
+                                         "httpMethod":  "POST",
+                                         "path":  "post-video",
+                                         "responseMode":  "responseNode",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "webhookId":  "post-video-webhook"
+                  },
+                  {
+                      "id":  "n002",
+                      "name":  "Chuẩn bị dữ liệu",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       440,
+                                       560
+                                   ],
+                      "parameters":  {
+                                         "jsCode":  "const payload = $json.body ?? $json;\nconst sourceVideos = Array.isArray(payload.videos) ? payload.videos : [payload];\n\nconst defaults = {\n  title: payload.title ?? \u0027Untitled Video\u0027,\n  description: payload.description ?? \u0027\u0027,\n  platforms: (payload.platforms ?? \u0027facebook,youtube\u0027).toString().toLowerCase(),\n  postType: (payload.postType ?? \u0027normal\u0027).toString().toLowerCase(),\n  tags: payload.tags ?? \u0027\u0027,\n  fbPageId: payload.fbPageId ?? \u0027\u0027,\n  fbAccessToken: payload.fbAccessToken ?? \u0027\u0027,\n};\n\nconst items = sourceVideos\n  .filter((video) =\u003e video \u0026\u0026 (video.videoUrl ?? \u0027\u0027).toString().trim() !== \u0027\u0027)\n  .map((video, index) =\u003e {\n    const merged = { ...defaults, ...video };\n    return {\n      json: {\n        queueIndex: index + 1,\n        queueTotal: sourceVideos.length,\n        videoUrl: (merged.videoUrl ?? \u0027\u0027).toString(),\n        title: (merged.title ?? defaults.title).toString(),\n        description: (merged.description ?? \u0027\u0027).toString(),\n        platforms: (merged.platforms ?? defaults.platforms).toString().toLowerCase(),\n        postType: (merged.postType ?? defaults.postType).toString().toLowerCase(),\n        tags: Array.isArray(merged.tags) ? merged.tags.join(\u0027,\u0027) : (merged.tags ?? \u0027\u0027).toString(),\n        fbPageId: (merged.fbPageId ?? \u0027\u0027).toString(),\n        fbAccessToken: (merged.fbAccessToken ?? \u0027\u0027).toString(),\n      },\n    };\n  });\n\nif (items.length === 0) {\n  throw new Error(\u0027Khong co videoUrl hop le trong payload.\u0027);\n}\n\nreturn items;"
+                                     }
+                  },
+                  {
+                      "id":  "n003",
+                      "name":  "Tải Video",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       680,
+                                       560
+                                   ],
+                      "parameters":  {
+                                         "method":  "GET",
+                                         "url":  "={{ $json.videoUrl }}",
+                                         "options":  {
+                                                         "response":  {
+                                                                          "response":  {
+                                                                                           "responseFormat":  "file",
+                                                                                           "outputPropertyName":  "videoData"
+                                                                                       }
+                                                                      }
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "n004",
+                      "name":  "ÄÄƒng Facebook?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2,
+                      "position":  [
+                                       920,
+                                       340
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "c1",
+                                                                                   "leftValue":  "={{ $json.platforms }}",
+                                                                                   "rightValue":  "facebook",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "contains",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "n005",
+                      "name":  "ÄÄƒng YouTube?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2,
+                      "position":  [
+                                       920,
+                                       760
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "c2",
+                                                                                   "leftValue":  "={{ $json.platforms }}",
+                                                                                   "rightValue":  "youtube",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "contains",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "n006",
+                      "name":  "FB: Reel hay Video?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1160,
+                                       220
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "c3",
+                                                                                   "leftValue":  "={{ $json.postType }}",
+                                                                                   "rightValue":  "reel",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "equals",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "n007",
+                      "name":  "FB Reel: Khởi tạo",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       1400,
+                                       120
+                                   ],
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "=https://graph-video.facebook.com/v19.0/{{ $json.fbPageId }}/video_reels",
+                                         "sendQuery":  true,
+                                         "queryParameters":  {
+                                                                 "parameters":  [
+                                                                                    {
+                                                                                        "name":  "upload_phase",
+                                                                                        "value":  "start"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "access_token",
+                                                                                        "value":  "={{ $json.fbAccessToken }}"
+                                                                                    }
+                                                                                ]
+                                                             },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "n008",
+                      "name":  "FB Reel: Upload Binary",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       1640,
+                                       120
+                                   ],
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "={{ $json.upload_url }}",
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "Authorization",
+                                                                                         "value":  "=OAuth {{ $(\u0027Chuẩn bị dữ liệu\u0027).item.json.fbAccessToken }}"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "offset",
+                                                                                         "value":  "0"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "file_size",
+                                                                                         "value":  "={{ $(\u0027Tải Video\u0027).item.binary.videoData.fileSize.toString() }}"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "sendBody":  true,
+                                         "contentType":  "binaryData",
+                                         "inputDataFieldName":  "videoData",
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "n009",
+                      "name":  "FB Reel: Publish",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       1880,
+                                       120
+                                   ],
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "=https://graph-video.facebook.com/v19.0/{{ $(\u0027Chuẩn bị dữ liệu\u0027).item.json.fbPageId }}/video_reels",
+                                         "sendQuery":  true,
+                                         "queryParameters":  {
+                                                                 "parameters":  [
+                                                                                    {
+                                                                                        "name":  "access_token",
+                                                                                        "value":  "={{ $(\u0027Chuẩn bị dữ liệu\u0027).item.json.fbAccessToken }}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "upload_phase",
+                                                                                        "value":  "finish"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "video_id",
+                                                                                        "value":  "={{ $(\u0027FB Reel: Khởi tạo\u0027).item.json.video_id }}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "title",
+                                                                                        "value":  "={{ $(\u0027Chuẩn bị dữ liệu\u0027).item.json.title }}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "description",
+                                                                                        "value":  "={{ $(\u0027Chuẩn bị dữ liệu\u0027).item.json.fbDescriptionOptimized }}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "published",
+                                                                                        "value":  "true"
+                                                                                    }
+                                                                                ]
+                                                             },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "n010",
+                      "name":  "FB: Upload Video",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       1400,
+                                       340
+                                   ],
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "=https://graph-video.facebook.com/v19.0/{{ $json.fbPageId }}/videos",
+                                         "sendQuery":  true,
+                                         "queryParameters":  {
+                                                                 "parameters":  [
+                                                                                    {
+                                                                                        "name":  "access_token",
+                                                                                        "value":  "={{ $json.fbAccessToken }}"
+                                                                                    }
+                                                                                ]
+                                                             },
+                                         "sendBody":  true,
+                                         "contentType":  "multipart-form-data",
+                                         "bodyParameters":  {
+                                                                "parameters":  [
+                                                                                   {
+                                                                                       "name":  "title",
+                                                                                       "value":  "={{ $json.title }}",
+                                                                                       "parameterType":  "formData"
+                                                                                   },
+                                                                                   {
+                                                                                       "name":  "description",
+                                                                                       "value":  "={{ $json.fbDescriptionOptimized }}",
+                                                                                       "parameterType":  "formData"
+                                                                                   },
+                                                                                   {
+                                                                                       "name":  "source",
+                                                                                       "parameterType":  "formBinaryData",
+                                                                                       "inputDataFieldName":  "videoData"
+                                                                                   }
+                                                                               ]
+                                                            },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "n011",
+                      "name":  "Bá» qua Facebook",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.4,
+                      "position":  [
+                                       1160,
+                                       480
+                                   ],
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "s1",
+                                                                                     "name":  "facebook",
+                                                                                     "value":  "skipped",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "n018",
+                      "name":  "YT: Short hay Video?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1160,
+                                       760
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "c4",
+                                                                                   "leftValue":  "={{ $json.postType }}",
+                                                                                   "rightValue":  "short",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "equals",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "n019",
+                      "name":  "YT Short: Khởi tạo",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       1400,
+                                       640
+                                   ],
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://www.googleapis.com/upload/youtube/v3/videos",
+                                         "authentication":  "predefinedCredentialType",
+                                         "nodeCredentialType":  "youTubeOAuth2Api",
+                                         "sendQuery":  true,
+                                         "queryParameters":  {
+                                                                 "parameters":  [
+                                                                                    {
+                                                                                        "name":  "uploadType",
+                                                                                        "value":  "resumable"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "part",
+                                                                                        "value":  "snippet,status"
+                                                                                    }
+                                                                                ]
+                                                             },
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "X-Upload-Content-Type",
+                                                                                         "value":  "video/mp4"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "Content-Type",
+                                                                                         "value":  "application/json; charset=UTF-8"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ JSON.stringify({ snippet: { title: $json.ytTitleOptimized, description: $json.ytDescriptionOptimized, tags: [...$json.ytTagsOptimized, 'Shorts'], categoryId: $json.ytCategoryId, defaultLanguage: 'vi', defaultAudioLanguage: 'vi' }, status: { privacyStatus: 'public', selfDeclaredMadeForKids: false, madeForKids: false } }) }}",
+                                         "options":  {
+                                                         "response":  {
+                                                                          "response":  {
+                                                                                           "fullResponse":  true
+                                                                                       }
+                                                                      }
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "youTubeOAuth2Api":  {
+                                                                   "id":  "1",
+                                                                   "name":  "YouTube OAuth2 API"
+                                                               }
+                                      }
+                  },
+                  {
+                      "id":  "n020",
+                      "name":  "YT Short: Upload",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       1640,
+                                       640
+                                   ],
+                      "parameters":  {
+                                         "method":  "PUT",
+                                         "url":  "={{ $json.headers.location }}",
+                                         "authentication":  "predefinedCredentialType",
+                                         "nodeCredentialType":  "youTubeOAuth2Api",
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "Content-Type",
+                                                                                         "value":  "video/mp4"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "sendBody":  true,
+                                         "contentType":  "binaryData",
+                                         "inputDataFieldName":  "videoData",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "youTubeOAuth2Api":  {
+                                                                   "id":  "1",
+                                                                   "name":  "YouTube OAuth2 API"
+                                                               }
+                                      }
+                  },
+                  {
+                      "id":  "n012",
+                      "name":  "YT Video: Khởi tạo",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       1400,
+                                       880
+                                   ],
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://www.googleapis.com/upload/youtube/v3/videos",
+                                         "authentication":  "predefinedCredentialType",
+                                         "nodeCredentialType":  "youTubeOAuth2Api",
+                                         "sendQuery":  true,
+                                         "queryParameters":  {
+                                                                 "parameters":  [
+                                                                                    {
+                                                                                        "name":  "uploadType",
+                                                                                        "value":  "resumable"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "part",
+                                                                                        "value":  "snippet,status"
+                                                                                    }
+                                                                                ]
+                                                             },
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "X-Upload-Content-Type",
+                                                                                         "value":  "video/mp4"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "Content-Type",
+                                                                                         "value":  "application/json; charset=UTF-8"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ JSON.stringify({ snippet: { title: $json.ytTitleOptimized, description: $json.ytDescriptionOptimized, tags: $json.ytTagsOptimized, categoryId: $json.ytCategoryId, defaultLanguage: 'vi', defaultAudioLanguage: 'vi' }, status: { privacyStatus: 'public', selfDeclaredMadeForKids: false, madeForKids: false } }) }}",
+                                         "options":  {
+                                                         "response":  {
+                                                                          "response":  {
+                                                                                           "fullResponse":  true
+                                                                                       }
+                                                                      }
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "youTubeOAuth2Api":  {
+                                                                   "id":  "1",
+                                                                   "name":  "YouTube OAuth2 API"
+                                                               }
+                                      }
+                  },
+                  {
+                      "id":  "n013",
+                      "name":  "YT Video: Upload",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       1640,
+                                       880
+                                   ],
+                      "parameters":  {
+                                         "method":  "PUT",
+                                         "url":  "={{ $json.headers.location }}",
+                                         "authentication":  "predefinedCredentialType",
+                                         "nodeCredentialType":  "youTubeOAuth2Api",
+                                         "sendHeaders":  true,
+                                         "headerParameters":  [
+                                                                  {
+                                                                      "name":  "Content-Type",
+                                                                      "value":  "video/mp4"
+                                                                  }
+                                                              ],
+                                         "sendBody":  true,
+                                         "contentType":  "binaryData",
+                                         "inputDataFieldName":  "videoData",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "youTubeOAuth2Api":  {
+                                                                   "id":  "1",
+                                                                   "name":  "YouTube OAuth2 API"
+                                                               }
+                                      }
+                  },
+                  {
+                      "id":  "n014",
+                      "name":  "Bá» qua YouTube",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.4,
+                      "position":  [
+                                       1160,
+                                       980
+                                   ],
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "s2",
+                                                                                     "name":  "youtube",
+                                                                                     "value":  "skipped",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "n015",
+                      "name":  "Tổng hợp",
+                      "type":  "n8n-nodes-base.merge",
+                      "typeVersion":  3,
+                      "position":  [
+                                       2120,
+                                       560
+                                   ],
+                      "parameters":  {
+                                         "mode":  "combine",
+                                         "combineBy":  "combineAll",
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "n016",
+                      "name":  "Kết quả",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.4,
+                      "position":  [
+                                       2360,
+                                       560
+                                   ],
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "r1",
+                                                                                     "name":  "success",
+                                                                                     "value":  true,
+                                                                                     "type":  "boolean"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "r2",
+                                                                                     "name":  "message",
+                                                                                     "value":  "Video Ä‘Ã£ Ä‘Æ°á»£c xá»­ lÃ½ vÃ  Ä‘Äƒng thÃ nh cÃ´ng!",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "r3",
+                                                                                     "name":  "timestamp",
+                                                                                     "value":  "={{ new Date().toISOString() }}",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "n017",
+                      "name":  "Trả kết quả",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       2840,
+                                       360
+                                   ],
+                      "parameters":  {
+                                         "respondWith":  "json",
+                                         "responseBody":  "={{ $json }}",
+                                         "options":  {
+                                                         "responseCode":  200
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "n021",
+                      "name":  "Hang doi an toan",
+                      "parameters":  {
+                                         "batchSize":  1,
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.splitInBatches",
+                      "position":  [
+                                       560,
+                                       560
+                                   ],
+                      "typeVersion":  3
+                  },
+                  {
+                      "id":  "n023",
+                      "name":  "Tong ket hang doi",
+                      "parameters":  {
+                                         "options":  {
+
+                                                     },
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "type":  "boolean",
+                                                                                     "name":  "success",
+                                                                                     "id":  "q1",
+                                                                                     "value":  true
+                                                                                 },
+                                                                                 {
+                                                                                     "type":  "string",
+                                                                                     "name":  "message",
+                                                                                     "id":  "q2",
+                                                                                     "value":  "Da xu ly hang doi video thanh cong."
+                                                                                 },
+                                                                                 {
+                                                                                     "type":  "number",
+                                                                                     "name":  "processed",
+                                                                                     "id":  "q3",
+                                                                                     "value":  "={{ Array.isArray($(\"Webhook\").item.json.body?.videos) ? $(\"Webhook\").item.json.body.videos.length : 1 }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "type":  "string",
+                                                                                     "name":  "timestamp",
+                                                                                     "id":  "q4",
+                                                                                     "value":  "={{ new Date().toISOString() }}"
+                                                                                 }
+                                                                             ]
+                                                         }
+                                     },
+                      "type":  "n8n-nodes-base.set",
+                      "position":  [
+                                       2600,
+                                       360
+                                   ],
+                      "typeVersion":  3.4
+                  },
+                  {
+                      "id":  "n024",
+                      "name":  "Toi Uu Thuat Toan",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       800,
+                                       560
+                                   ],
+                      "parameters":  {
+                                         "jsCode":  "const data = $json;\nconst postType = (data.postType || 'normal').toLowerCase();\nconst isShort = postType === 'short';\nconst isReel = postType === 'reel';\nconst rawTags = data.tags ? data.tags.split(',').map(t => t.trim()).filter(Boolean) : [];\n\n// === YOUTUBE ===\nlet ytTitle = (data.title || '').trim();\nif (!isShort && ytTitle.length > 70) ytTitle = ytTitle.substring(0, 67) + '...';\nif (isShort && ytTitle.length > 100) ytTitle = ytTitle.substring(0, 97) + '...';\nconst titleKeywords = ytTitle.replace(/[#\\-_.,!?]/g, ' ').split(/\\s+/).filter(w => w.length > 3 && !/^\\d+$/.test(w));\nconst ytTags = [...new Set([...rawTags, ...titleKeywords])].slice(0, 15);\n\nlet ytDesc = (data.description || '').trim();\nconst ytHashtags = rawTags.slice(0, 5).map(t => '#' + t.replace(/\\s+/g, '')).join(' ');\nif (!ytDesc.toLowerCase().includes('subscribe') && !ytDesc.toLowerCase().includes('đăng ký')) {\n  ytDesc += (ytDesc ? '\\n\\n' : '') + '👍 Thích video? Nhấn Like, Comment và Đăng ký kênh để không bỏ lỡ video mới!';\n}\nif (ytHashtags) ytDesc += '\\n\\n' + ytHashtags;\nif (isShort && !ytDesc.includes('#Shorts')) ytDesc += '\\n#Shorts';\n\nlet ytCategoryId = '22';\nconst contentCheck = (ytTitle + ' ' + rawTags.join(' ')).toLowerCase();\nif (['game','gaming','gameplay'].some(k => contentCheck.includes(k))) ytCategoryId = '20';\nelse if (['music','song','mv'].some(k => contentCheck.includes(k))) ytCategoryId = '10';\nelse if (['comedy','funny'].some(k => contentCheck.includes(k))) ytCategoryId = '23';\nelse if (['news'].some(k => contentCheck.includes(k))) ytCategoryId = '25';\nelse if (['sport'].some(k => contentCheck.includes(k))) ytCategoryId = '17';\nelse if (['food','recipe'].some(k => contentCheck.includes(k))) ytCategoryId = '26';\nelse if (['travel','vlog'].some(k => contentCheck.includes(k))) ytCategoryId = '19';\nelse if (['tech','review'].some(k => contentCheck.includes(k))) ytCategoryId = '28';\nelse if (['tutorial'].some(k => contentCheck.includes(k))) ytCategoryId = '27';\n\n// === FACEBOOK ===\nlet fbDesc = (data.description || '').trim();\nconst fbHashtags = rawTags.slice(0, 5).map(t => '#' + t.replace(/\\s+/g, '')).join(' ');\nif (!fbDesc.toLowerCase().includes('comment')) {\n  fbDesc += (fbDesc ? '\\n\\n' : '') + '💬 Bạn nghĩ sao? Hãy để lại bình luận bên dưới nhé!';\n}\nif (fbHashtags && !fbDesc.includes('#')) fbDesc += '\\n\\n' + fbHashtags;\nif (isReel && !fbDesc.toLowerCase().includes('#reels')) fbDesc += ' #Reels';\n\nreturn [{ json: { ...data, ytTitleOptimized: ytTitle, ytDescriptionOptimized: ytDesc, ytTagsOptimized: ytTags, ytCategoryId: ytCategoryId, fbDescriptionOptimized: fbDesc } }];"
+                                     }
+                  }
+              ],
+    "connections":  {
+                        "Webhook":  {
+                                        "main":  [
+                                                     [
+                                                         {
+                                                             "node":  "Chuẩn bị dữ liệu",
+                                                             "type":  "main",
+                                                             "index":  0
+                                                         }
+                                                     ]
+                                                 ]
+                                    },
+                        "Tải Video":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "Toi Uu Thuat Toan",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "Toi Uu Thuat Toan":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "ÄÄƒng Facebook?",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             },
+                                                             {
+                                                                 "node":  "ÄÄƒng YouTube?",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "ÄÄƒng Facebook?":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "FB: Reel hay Video?",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ],
+                                                              [
+                                                                  {
+                                                                      "node":  "Bá» qua Facebook",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "FB: Reel hay Video?":  {
+                                                    "main":  [
+                                                                 [
+                                                                     {
+                                                                         "node":  "FB Reel: Khởi tạo",
+                                                                         "type":  "main",
+                                                                         "index":  0
+                                                                     }
+                                                                 ],
+                                                                 [
+                                                                     {
+                                                                         "node":  "FB: Upload Video",
+                                                                         "type":  "main",
+                                                                         "index":  0
+                                                                     }
+                                                                 ]
+                                                             ]
+                                                },
+                        "FB Reel: Khởi tạo":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "FB Reel: Upload Binary",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  },
+                        "FB Reel: Upload Binary":  {
+                                                       "main":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "FB Reel: Publish",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                   },
+                        "FB Reel: Publish":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Tổng hợp",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "FB: Upload Video":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Tổng hợp",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Bá» qua Facebook":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "Tổng hợp",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              },
+                        "ÄÄƒng YouTube?":  {
+                                                "main":  [
+                                                             [
+                                                                 {
+                                                                     "node":  "YT: Short hay Video?",
+                                                                     "type":  "main",
+                                                                     "index":  0
+                                                                 }
+                                                             ],
+                                                             [
+                                                                 {
+                                                                     "node":  "Bá» qua YouTube",
+                                                                     "type":  "main",
+                                                                     "index":  0
+                                                                 }
+                                                             ]
+                                                         ]
+                                            },
+                        "YT: Short hay Video?":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "YT Short: Khởi tạo",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ],
+                                                                  [
+                                                                      {
+                                                                          "node":  "YT Video: Khởi tạo",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "YT Short: Khởi tạo":  {
+                                                       "main":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "YT Short: Upload",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                   },
+                        "YT Short: Upload":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Tổng hợp",
+                                                                      "type":  "main",
+                                                                      "index":  1
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "YT Video: Khởi tạo":  {
+                                                       "main":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "YT Video: Upload",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                   },
+                        "YT Video: Upload":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Tổng hợp",
+                                                                      "type":  "main",
+                                                                      "index":  1
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Bá» qua YouTube":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Tổng hợp",
+                                                                      "type":  "main",
+                                                                      "index":  1
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Tổng hợp":  {
+                                             "main":  [
+                                                          [
+                                                              {
+                                                                  "node":  "Kết quả",
+                                                                  "type":  "main",
+                                                                  "index":  0
+                                                              }
+                                                          ]
+                                                      ]
+                                         },
+                        "Chuẩn bị dữ liệu":  {
+                                                         "main":  [
+                                                                      [
+                                                                          {
+                                                                              "node":  "Hang doi an toan",
+                                                                              "type":  "main",
+                                                                              "index":  0
+                                                                          }
+                                                                      ]
+                                                                  ]
+                                                     },
+                        "Hang doi an toan":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Tải Video",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ],
+                                                              [
+                                                                  {
+                                                                      "node":  "Tong ket hang doi",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Kết quả":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "Hang doi an toan",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "Tong ket hang doi":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "Trả kết quả",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              }
+                    },
+    "active":  false,
+    "settings":  {
+                     "executionOrder":  "v1"
+                 },
+    "meta":  {
+                 "templateCredsSetupCompleted":  false
+             },
+    "tags":  [
+
+             ]
+}
